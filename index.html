@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>기초연산 수준 척도 검사</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F2EFE8;
+    --border: #E0DBCF;
+    --text: #1A1714;
+    --text2: #6B6560;
+    --text3: #A09890;
+    --accent: #2C5F8A;
+    --accent-light: #EBF2F9;
+    --danger: #C0392B;
+    --danger-bg: #FDF0EE;
+    --warn: #C47A1E;
+    --warn-bg: #FEF6E7;
+    --caution: #8B4A7A;
+    --caution-bg: #F8EFF5;
+    --ok: #2E7D5A;
+    --ok-bg: #EBF5F0;
+    --good: #1E5FAA;
+    --good-bg: #EBF1FA;
+    --excellent: #4A35A0;
+    --excellent-bg: #EFECFB;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  /* 등급별 백분위 범위: 매우위험 1~4 / 위험 5~9 / 평균하 10~24 / 평균상 25~74 / 우수 75~94 / 매우우수 95~99 */
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .page-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .header-logo {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .header-title { font-size: 15px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: .85rem;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .field input, .field select {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .score-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .85rem 1rem;
+  }
+
+  .score-item .domain-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .score-item .domain-ex { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+  .score-item input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .score-item input:focus { border-color: var(--accent); }
+
+  .btn-generate {
+    width: 100%;
+    margin-top: 1.25rem;
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    letter-spacing: .02em;
+    transition: background .15s, transform .1s;
+  }
+  .btn-generate:hover { background: #1e4a70; }
+  .btn-generate:active { transform: scale(.98); }
+
+  /* ── Report ── */
+  #report { display: none; }
+
+  .report-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .toolbar-btn {
+    padding: 7px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .toolbar-btn:hover { background: var(--surface2); }
+
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .report-hero {
+    background: linear-gradient(135deg, #1A3550 0%, #2C5F8A 100%);
+    color: #fff;
+    padding: 2rem 2rem 1.75rem;
+  }
+
+  .report-hero .badge-official {
+    display: inline-block;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 11px;
+    letter-spacing: .05em;
+    margin-bottom: 1rem;
+  }
+
+  .report-hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    font-weight: 400;
+    margin-bottom: .5rem;
+    line-height: 1.3;
+  }
+
+  .report-hero .meta-row {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 12px;
+    color: rgba(255,255,255,.7);
+    margin-top: .75rem;
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sum-cell {
+    padding: 1rem;
+    text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .sum-cell:last-child { border-right: none; }
+  .sum-cell .num { font-size: 26px; font-weight: 700; margin-bottom: 3px; }
+  .sum-cell .lbl { font-size: 11px; color: var(--text2); }
+
+  .report-body { padding: 1.5rem; }
+
+  table.result-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+  }
+
+  table.result-tbl thead th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.result-tbl tbody td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #F0EDE6;
+    vertical-align: middle;
+  }
+
+  table.result-tbl tbody tr:last-child td { border-bottom: none; }
+
+  .domain-nm { font-weight: 700; font-size: 13px; }
+  .domain-ex { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .lv-0 { background: var(--danger-bg); color: var(--danger); }
+  .lv-1 { background: var(--danger-bg); color: var(--danger); }
+  .lv-2 { background: var(--caution-bg); color: var(--caution); }
+  .lv-3 { background: var(--ok-bg); color: var(--ok); }
+  .lv-4 { background: var(--good-bg); color: var(--good); }
+  .lv-5 { background: var(--excellent-bg); color: var(--excellent); }
+
+  .gauge-wrap { display: flex; align-items: center; gap: 6px; }
+  .gauge-track {
+    flex: 1;
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .gauge-fill { height: 100%; border-radius: 3px; }
+  .gauge-num { font-size: 11px; color: var(--text3); min-width: 30px; text-align: right; }
+
+  /* 백분위 바 */
+  .percentile-bar-wrap { margin-top: 5px; }
+  .percentile-track {
+    position: relative;
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(to right,
+      #C0392B 0%, #C0392B 4%,
+      #E8644A 4%, #E8644A 9%,
+      #8B4A7A 9%, #8B4A7A 24%,
+      #2E7D5A 24%, #2E7D5A 74%,
+      #1E5FAA 74%, #1E5FAA 94%,
+      #4A35A0 94%, #4A35A0 100%
+    );
+    border-radius: 4px;
+    overflow: visible;
+  }
+  .percentile-marker {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 20px;
+    background: #1A1714;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .percentile-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 2px;
+    padding: 0 1px;
+  }
+  .percentile-value {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .min-hint { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .comment-section { margin-top: .5rem; }
+  .comment-item {
+    border-left: 3px solid var(--border);
+    padding: .7rem .85rem;
+    margin-bottom: .6rem;
+    background: var(--surface2);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .comment-item.danger { border-color: var(--danger); background: var(--danger-bg); }
+  .comment-item.warn { border-color: var(--warn); background: var(--warn-bg); }
+  .comment-item.ok { border-color: var(--ok); background: var(--ok-bg); }
+
+  .comment-item strong { font-weight: 700; }
+
+  .report-footer {
+    border-top: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    font-size: 11px;
+    color: var(--text3);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  @media print {
+    @page { margin: 1cm 1.2cm; size: A4 portrait; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff !important; font-size: 11px !important; }
+    .page-header, .report-toolbar { display: none !important; }
+    #form-section { display: none !important; }
+    #report { display: block !important; }
+    .container { padding: 0 !important; max-width: 100% !important; }
+    .report-card { box-shadow: none !important; border: 1px solid #ccc !important; border-radius: 8px !important; margin-bottom: 0 !important; }
+    .report-hero { padding: 1rem 1.25rem !important; }
+    .report-hero h1 { font-size: 15px !important; }
+    .report-hero .badge-official { font-size: 9px !important; margin-bottom: .4rem !important; padding: 2px 8px !important; }
+    .report-hero .meta-row { margin-top: .4rem !important; font-size: 10px !important; }
+    .sum-cell { padding: .5rem !important; }
+    .sum-cell .num { font-size: 18px !important; }
+    .sum-cell .lbl { font-size: 9px !important; }
+    .report-body { padding: .85rem 1.1rem !important; }
+    .section-label { font-size: 9px !important; margin-bottom: .45rem !important; }
+    table.result-tbl { font-size: 11px !important; margin-bottom: .85rem !important; }
+    table.result-tbl thead th { padding: 5px 8px !important; font-size: 9px !important; }
+    table.result-tbl tbody td { padding: 5px 8px !important; }
+    .domain-nm { font-size: 11px !important; }
+    .domain-ex { font-size: 9px !important; }
+    .badge { font-size: 10px !important; padding: 2px 7px !important; }
+    .gauge-track { height: 4px !important; }
+    .gauge-num { font-size: 9px !important; }
+    .min-hint { font-size: 9px !important; }
+    .comment-item { padding: .45rem .65rem !important; margin-bottom: .35rem !important; font-size: 10.5px !important; line-height: 1.5 !important; }
+    .report-footer { padding: .5rem 1.1rem !important; font-size: 9px !important; }
+    .percentile-bar-wrap { margin-top: 3px !important; }
+  }
+
+  @media (max-width: 520px) {
+    .grid-2, .score-grid { grid-template-columns: 1fr; }
+    .summary-strip { grid-template-columns: 1fr; }
+    .sum-cell { border-right: none; border-bottom: 1px solid var(--border); }
+    .sum-cell:last-child { border-bottom: none; }
+    .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="header-logo">수</div>
+  <div>
+    <div class="header-title">기초연산 수준 척도 검사</div>
+    <div class="header-sub">2022학년도 인천광역시 연산유창성 프로젝트</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 입력 폼 -->
+  <div id="form-section">
+    <div class="card">
+      <div class="section-label">학생 기본 정보</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>학생 이름</label>
+          <input type="text" id="name" placeholder="홍길동">
+        </div>
+        <div class="field">
+          <label>학년</label>
+          <select id="grade">
+            <option value="">선택하세요</option>
+            <option value="1">1학년</option>
+            <option value="2">2학년</option>
+            <option value="3">3학년</option>
+            <option value="4">4학년</option>
+            <option value="5">5학년</option>
+            <option value="6">6학년</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>검사일</label>
+          <input type="date" id="testdate">
+        </div>
+        <div class="field">
+          <label>검사자</label>
+          <input type="text" id="examiner" placeholder="검사자명">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">영역별 맞은 개수 입력 <span style="font-weight:400;color:var(--text3)">(각 영역 30문항 만점)</span></div>
+      <div class="score-grid" id="score-fields"></div>
+      <button class="btn-generate" onclick="generate()">결과 리포트 생성 →</button>
+    </div>
+  </div>
+
+  <!-- 리포트 -->
+  <div id="report">
+    <div class="report-toolbar">
+      <span style="font-size:13px;color:var(--text2);font-weight:500">평가 결과</span>
+      <div style="display:flex;gap:8px">
+        <button class="toolbar-btn" onclick="printReport()">🖨 인쇄 / PDF 저장</button>
+        <button class="toolbar-btn" onclick="resetForm()">← 새 검사</button>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-hero">
+        <div class="badge-official">기초연산 수준 척도 검사 결과</div>
+        <h1 id="rpt-title">-</h1>
+        <div class="meta-row">
+          <span id="rpt-date">-</span>
+          <span id="rpt-examiner-hero">검사자: -</span>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="sum-cell">
+          <div class="num" style="color:var(--danger)" id="cnt-danger">0</div>
+          <div class="lbl">위험 이하 영역</div>
+        </div>
+        <div class="sum-cell">
+          <div class="num" style="color:var(--caution)" id="cnt-caution">0</div>
+          <div class="lbl">평균하 영역</div>
+        </div>
+        <div class="sum-cell">
+          <div class="num" style="color:var(--ok)" id="cnt-ok">0</div>
+          <div class="lbl">평균 이상 영역</div>
+        </div>
+      </div>
+
+      <div class="report-body">
+        <div class="section-label">영역별 수준 결과</div>
+        <table class="result-tbl">
+          <thead>
+            <tr>
+              <th>영역</th>
+              <th style="text-align:center">점수</th>
+              <th>등급</th>
+              <th>수준</th>
+            </tr>
+          </thead>
+          <tbody id="rpt-body"></tbody>
+        </table>
+
+        <div class="section-label">종합 의견 및 지도 방향</div>
+        <div class="comment-section" id="rpt-comments"></div>
+      </div>
+
+      <div class="report-footer">
+        <span>2022학년도 인천광역시 연산유창성 프로젝트 기반 척도 적용</span>
+        <span>검사자: <span id="rpt-examiner-foot">-</span></span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SCALES = {
+  "9이하 덧셈":    { ex:"예: 7+2",  data:{1:[2,3,14,22,30,30],2:[9,10,22,29,30,30],3:[11,12,24,30,30,30],4:[11,12,24,30,30,30],5:[12,13,25,30,30,30],6:[12,13,25,30,30,30]} },
+  "9이하 뺄셈":    { ex:"예: 9-4",  data:{1:[0,1,10,17,28,30],2:[9,10,19,26,30,30],3:[11,12,21,28,30,30],4:[11,12,21,28,30,30],5:[12,13,22,29,30,30],6:[12,13,22,29,30,30]} },
+  "받아올림 덧셈": { ex:"예: 8+7",  data:{1:[1,2,5,15,24,30],2:[1,2,12,20,30,30],3:[9,10,18,26,30,30],4:[9,10,20,29,30,30],5:[11,12,21,29,30,30],6:[11,12,21,29,30,30]} },
+  "받아내림 뺄셈": { ex:"예: 12-7", data:{1:[0,0,2,6,15,25],2:[0,1,4,10,19,30],3:[1,2,7,15,24,30],4:[2,3,9,16,30,30],5:[4,5,11,17,30,30],6:[4,5,11,17,30,30]} },
+  "곱셈구구(1)":   { ex:"2~5단",    data:{1:null,2:[3,4,9,15,25,30],3:[10,11,20,29,30,30],4:[10,11,20,29,30,30],5:[11,12,21,29,30,30],6:[11,12,21,29,30,30]} },
+  "곱셈구구(2)":   { ex:"6~9단",    data:{1:null,2:[0,1,4,10,20,30],3:[5,6,13,23,30,30],4:[5,6,13,23,30,30],5:[7,8,15,24,30,30],6:[7,8,15,24,30,30]} }
+};
+
+const LEVELS = ["매우위험","위험","평균하","평균상","우수","매우우수"];
+const GAUGE_COLORS = ["#C0392B","#E8644A","#8B4A7A","#2E7D5A","#1E5FAA","#4A35A0"];
+
+// 각 등급의 백분위 범위 [최소, 최대]
+const PERCENTILE_RANGE = [
+  [1, 4],    // 매우위험
+  [5, 9],    // 위험
+  [10, 24],  // 평균하
+  [25, 74],  // 평균상
+  [75, 94],  // 우수
+  [95, 99],  // 매우우수
+];
+
+// 점수를 해당 등급 내에서 선형 보간하여 백분위 산출
+function getPercentile(domain, grade, score, level) {
+  const d = SCALES[domain].data[grade];
+  const [pMin, pMax] = PERCENTILE_RANGE[level];
+  if (level === 0) {
+    // 매우위험: 0 ~ d[0] 구간
+    const ratio = d[0] > 0 ? score / d[0] : 0;
+    return Math.round(pMin + ratio * (pMax - pMin));
+  }
+  const lower = d[level - 1]; // 이전 등급 상한
+  const upper = d[level];     // 현재 등급 상한
+  const range = upper - lower;
+  const ratio = range > 0 ? (score - lower) / range : 1;
+  return Math.round(pMin + ratio * (pMax - pMin));
+}
+
+function getLevel(domain, grade, score) {
+  const d = SCALES[domain].data[grade];
+  if (!d) return null;
+  for (let i = 0; i < d.length; i++) if (score <= d[i]) return i;
+  return 5;
+}
+
+function buildFields() {
+  const grade = parseInt(document.getElementById('grade').value) || 3;
+  const grid = document.getElementById('score-fields');
+  grid.innerHTML = '';
+  for (const [name, info] of Object.entries(SCALES)) {
+    if (info.data[grade] === null) continue;
+    const d = document.createElement('div');
+    d.className = 'score-item';
+    d.innerHTML = `<div class="domain-name">${name}</div><div class="domain-ex">${info.ex}</div><input type="number" id="s_${name}" min="0" max="30" placeholder="0~30">`;
+    grid.appendChild(d);
+  }
+}
+
+document.getElementById('grade').addEventListener('change', buildFields);
+document.getElementById('testdate').value = new Date().toISOString().slice(0,10);
+buildFields();
+
+function generate() {
+  const name = document.getElementById('name').value.trim() || '학생';
+  const grade = parseInt(document.getElementById('grade').value);
+  const testdate = document.getElementById('testdate').value;
+  const examiner = document.getElementById('examiner').value.trim() || '-';
+
+  if (!grade) { alert('학년을 선택해 주세요.'); return; }
+
+  const results = [];
+  for (const [domain, info] of Object.entries(SCALES)) {
+    if (info.data[grade] === null) continue;
+    const inp = document.getElementById('s_' + domain);
+    const score = inp ? parseInt(inp.value) : NaN;
+    if (isNaN(score) || score < 0 || score > 30) {
+      alert(`'${domain}' 점수를 0~30 사이로 입력해 주세요.`); return;
+    }
+    const level = getLevel(domain, grade, score);
+    const d = info.data[grade];
+    const percentile = getPercentile(domain, grade, score, level);
+    results.push({ domain, ex: info.ex, score, level, minAvg: d[2], minGood: d[3] + 1, percentile });
+  }
+
+  const dateStr = testdate
+    ? new Date(testdate + 'T00:00:00').toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' })
+    : '-';
+
+  document.getElementById('rpt-title').textContent = `${name} 학생 (${grade}학년) 기초연산 수준 평가`;
+  document.getElementById('rpt-date').textContent = `검사일: ${dateStr}`;
+  document.getElementById('rpt-examiner-hero').textContent = `검사자: ${examiner}`;
+  document.getElementById('rpt-examiner-foot').textContent = examiner;
+
+  const danger = results.filter(r => r.level <= 1).length;
+  const caution = results.filter(r => r.level === 2).length;
+  const ok = results.filter(r => r.level >= 3).length;
+  document.getElementById('cnt-danger').textContent = danger;
+  document.getElementById('cnt-caution').textContent = caution;
+  document.getElementById('cnt-ok').textContent = ok;
+
+  const tbody = document.getElementById('rpt-body');
+  tbody.innerHTML = '';
+  for (const r of results) {
+    const markerLeft = Math.min(Math.max(r.percentile, 1), 99);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="domain-nm">${r.domain}</div><div class="domain-ex">${r.ex}</div></td>
+      <td style="text-align:center;font-weight:700;font-size:15px">${r.score}<span style="font-size:11px;color:var(--text3);font-weight:400"> /30</span></td>
+      <td><span class="badge lv-${r.level}">${LEVELS[r.level]}</span></td>
+      <td style="min-width:130px">
+        <div class="percentile-value" style="color:${GAUGE_COLORS[r.level]}">백분위 ${r.percentile}%ile</div>
+        <div class="percentile-bar-wrap">
+          <div class="percentile-track">
+            <div class="percentile-marker" style="left:${markerLeft}%"></div>
+          </div>
+          <div class="percentile-labels"><span>1</span><span>10</span><span>25</span><span>75</span><span>95</span><span>99</span></div>
+        </div>
+        ${r.level <= 2 ? `<div class="min-hint" style="margin-top:3px">평균하 기준: ${r.minAvg}개 이상</div>` : ''}
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  const comments = [];
+  const dangerList = results.filter(r => r.level <= 1);
+  const warnList = results.filter(r => r.level === 2);
+  const goodList = results.filter(r => r.level >= 3);
+
+  if (dangerList.length === 0 && warnList.length === 0) {
+    comments.push(`<div class="comment-item ok"><strong>${name} 학생</strong>은 모든 기초연산 영역에서 학년 수준에 적합한 연산 능력을 보이고 있습니다. 현재의 학습 습관을 유지하면서 심화 문제에 도전하도록 격려해 주세요.</div>`);
+  } else {
+    for (const r of dangerList) {
+      const gap = r.minAvg - r.score;
+      comments.push(`<div class="comment-item danger">
+        <strong>⚠ ${r.domain} — ${LEVELS[r.level]}</strong><br>
+        현재 <strong>${r.score}개</strong> 정답으로 ${LEVELS[r.level]} 단계입니다. 학년 최소 기준(평균하)인 <strong>${r.minAvg}개</strong>에 도달하려면 <strong>${gap}개</strong>를 더 맞춰야 합니다.<br>
+        <span style="color:var(--danger)">→</span> ${r.ex} 유형 문제를 매일 반복 연습하고, 개별 지도 또는 보충 학습을 권장합니다.
+      </div>`);
+    }
+    for (const r of warnList) {
+      const gap = r.minGood - r.score;
+      comments.push(`<div class="comment-item warn">
+        <strong>△ ${r.domain} — 평균하</strong><br>
+        현재 <strong>${r.score}개</strong>로 학년 평균 수준에 다소 미치지 못합니다. 평균 이상(${r.minGood}개)까지 <strong>약 ${gap}개</strong>의 향상이 필요합니다.<br>
+        <span style="color:var(--warn)">→</span> ${r.ex} 유형 문제의 속도와 정확도를 함께 향상하는 연습을 권장합니다.
+      </div>`);
+    }
+    if (goodList.length > 0) {
+      comments.push(`<div class="comment-item ok">
+        <strong>✓ 강점 영역: ${goodList.map(r => r.domain).join(', ')}</strong><br>
+        해당 영역은 학년 수준 이상으로 양호합니다. 강점을 바탕으로 부족한 영역 보완에 집중할 수 있도록 지원해 주세요.
+      </div>`);
+    }
+  }
+
+  document.getElementById('rpt-comments').innerHTML = comments.join('');
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('report').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function resetForm() {
+  document.getElementById('form-section').style.display = '';
+  document.getElementById('report').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+function printReport() {
+  // 리포트가 보이는 상태인지 확인 후 인쇄
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('report').style.display = 'block';
+  setTimeout(function() { window.print(); }, 100);
+}
+</script>
+</body>
+</html>
